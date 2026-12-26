@@ -581,7 +581,7 @@ func _apply_weather_visuals() -> void:
 
 func _update_lighting() -> void:
 	var phase := _day_time / 24.0 * TAU
-	var daylight := clampf(sinf(phase - PI * 0.5) * 0.5 + 0.5, 0.08, 1.0)
+	var daylight := clampf(sin(phase - PI * 0.5) * 0.5 + 0.5, 0.08, 1.0)
 	_sun.rotation_degrees.x = _day_time / 24.0 * 360.0 - 90.0
 	_sun.light_energy = 0.12 + daylight * 1.25
 	_sun.light_color = Color(1.0, 0.69, 0.45).lerp(Color(1.0, 0.97, 0.84), daylight)
