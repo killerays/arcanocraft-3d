@@ -45,10 +45,17 @@ jobs:
           & $env:GODOT_BIN --headless --path Godot --quit-after 3
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           New-Item -ItemType Directory -Path Godot/build -Force | Out-Null
-          & $env:GODOT_BIN --headless --path Godot --export-release 'Windows Desktop' "$env:GITHUB_WORKSPACE\Godot\build\Arcanocraft-Survival.exe"
+          & $env:GODOT_BIN --headless --path Godot --export-release 'Windows Desktop' 'build/Arcanocraft-Survival.exe'
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          if (-not (Test-Path 'Godot/build/Arcanocraft-Survival.exe')) { throw 'Godot did not create the Windows executable.' }
-          if (-not (Test-Path 'Godot/build/Arcanocraft-Survival.pck')) { throw 'Godot did not create the game data file required beside the executable.' }
+          $buildDirectory = Join-Path $env:GITHUB_WORKSPACE 'Godot\build'
+          Write-Host 'Windows export output:'
+          Get-ChildItem -Path $buildDirectory -Force | Format-Table Name, Length
+          $executablePath = Join-Path $buildDirectory 'Arcanocraft-Survival.exe'
+          if (-not (Test-Path $executablePath)) {
+            Write-Host 'Matching files found under the workspace:'
+            Get-ChildItem -Path $env:GITHUB_WORKSPACE -Filter 'Arcanocraft-Survival*' -File -Recurse | Format-Table FullName, Length
+            throw "Godot did not create the Windows executable at $executablePath."
+          }
 
       - uses: actions/upload-artifact@v4
         with:

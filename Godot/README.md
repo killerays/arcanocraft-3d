@@ -23,4 +23,4 @@ La IPA sale **sin firmar**: no contiene un certificado ni un perfil de aprovisio
 
 ## Juego para Windows
 
-El workflow `.github/workflows/godot-windows-exe.yml` exporta el juego para Windows x86_64 cuando se suben cambios de `Godot/` a `main`, o al iniciarlo manualmente desde GitHub Actions. Descarga el artefacto `Arcanocraft-Survival-Windows`, extrae el `.exe` y el `.pck` en la misma carpeta y abre `Arcanocraft-Survival.exe`. La exportación requiere enviar juntos ambos archivos para incluir los datos del juego.
+El workflow `.github/workflows/godot-windows-exe.yml` exporta el juego para Windows x86_64 cuando se suben cambios de `Godot/` a `main`, o al iniciarlo manualmente desde GitHub Actions. [Ver compilaciones y descargar la versión para PC](https://github.com/killerays/arcanocraft-3d/actions/workflows/godot-windows-exe.yml). Al finalizar correctamente, descarga el artefacto `Arcanocraft-Survival-Windows`; contiene un `.exe` autocontenido listo para abrir en Windows.
