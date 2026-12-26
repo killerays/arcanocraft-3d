@@ -573,7 +573,7 @@ func _create_plant_visual(plant_key: String, plant: Dictionary, stage: int) -> v
 	root.add_child(area)
 	if plant["kind"] == "wheat":
 		var height := 0.24 + float(stage) * 0.15
-		var leaf_color := [Color(0.33, 0.62, 0.24), Color(0.48, 0.69, 0.22), Color(0.71, 0.68, 0.27), Color(0.86, 0.72, 0.35)][stage - 1]
+		var leaf_color: Color = [Color(0.33, 0.62, 0.24), Color(0.48, 0.69, 0.22), Color(0.71, 0.68, 0.27), Color(0.86, 0.72, 0.35)][stage - 1]
 		_add_plant_box(root, Vector3(0.045, height, 0.045), Vector3(0.0, height * 0.5, 0.0), Color(0.28, 0.45, 0.18))
 		_add_plant_box(root, Vector3(0.055, height, 0.035), Vector3(0.0, height * 0.5, 0.0), leaf_color, deg_to_rad(38.0))
 		_add_plant_box(root, Vector3(0.035, height * 0.78, 0.055), Vector3(0.0, height * 0.5, 0.0), leaf_color, deg_to_rad(-38.0))
