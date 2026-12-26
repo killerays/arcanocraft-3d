@@ -13,7 +13,7 @@ permissions:
 
 jobs:
   build-ios:
-    runs-on: macos-15-intel
+    runs-on: macos-26-intel
     steps:
       - uses: actions/checkout@v4
 
@@ -70,13 +70,18 @@ jobs:
             echo "Xcode did not produce an iPhone .app" >&2
             exit 1
           fi
-          mkdir -p Godot/build/ipa/Payload
-          ditto "$APP" Godot/build/ipa/Payload/Arcanocraft.app
-          (cd Godot/build/ipa && /usr/bin/zip -qry Arcanocraft-survival-unsigned.ipa Payload)
+          IPA_DIR="$GITHUB_WORKSPACE/ipa-artifact"
+          PACKAGE_DIR="$RUNNER_TEMP/ipa-package"
+          IPA_PATH="$IPA_DIR/Arcanocraft-survival-unsigned.ipa"
+          mkdir -p "$IPA_DIR" "$PACKAGE_DIR/Payload"
+          ditto "$APP" "$PACKAGE_DIR/Payload/Arcanocraft.app"
+          (cd "$PACKAGE_DIR" && /usr/bin/zip -qry "$IPA_PATH" Payload)
+          test -s "$IPA_PATH"
+          /usr/bin/unzip -t "$IPA_PATH"
 
       - uses: actions/upload-artifact@v4
         with:
           name: Arcanocraft-Survival-iOS-IPA
-          path: Godot/build/ipa/Arcanocraft-survival-unsigned.ipa
+          path: ${{ github.workspace }}/ipa-artifact/Arcanocraft-survival-unsigned.ipa
           if-no-files-found: error
           retention-days: 30
