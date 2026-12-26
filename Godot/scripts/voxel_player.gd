@@ -72,6 +72,7 @@ func set_view_pitch(pitch: float) -> void:
 func ray_target(max_distance: float = 5.0) -> Dictionary:
 	var origin := camera.global_position
 	var end := origin - camera.global_transform.basis.z * max_distance
-	var query := PhysicsRayQueryParameters3D.create(origin, end, 1)
+	var query := PhysicsRayQueryParameters3D.create(origin, end, 3)
+	query.collide_with_areas = true
 	query.exclude = [get_rid()]
 	return get_world_3d().direct_space_state.intersect_ray(query)

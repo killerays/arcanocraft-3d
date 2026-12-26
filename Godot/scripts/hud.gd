@@ -30,7 +30,7 @@ var _is_mobile := false
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	_is_mobile = OS.has_feature("mobile") or DisplayServer.is_touchscreen_available()
+	_is_mobile = OS.has_feature("mobile")
 	_root = Control.new()
 	_root.name = "Interface"
 	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -172,7 +172,10 @@ func update_hotbar(items: Array, selected_slot: int) -> void:
 		var item: Dictionary = items[index] if index < items.size() else {"id": 0, "count": 0}
 		var item_id := int(item.get("id", 0))
 		var count := int(item.get("count", 0))
-		var label := "—" if count <= 0 else "%s\n%d" % [BlockCatalog.short_name(item_id), count]
+		var item_name := BlockCatalog.short_name(item_id)
+		if _is_mobile and item_name.length() > 4:
+			item_name = item_name.left(4)
+		var label := "—" if count <= 0 else "%s\n%d" % [item_name, count]
 		_hotbar_buttons[index].text = label
 		_hotbar_buttons[index].add_theme_stylebox_override("normal", _button_style(index == selected_slot))
 		_hotbar_buttons[index].add_theme_stylebox_override("hover", _button_style(index == selected_slot, true))
@@ -281,24 +284,25 @@ func _build_game_hud() -> void:
 	actions.add_child(inventory_action)
 	var hotbar := HBoxContainer.new()
 	hotbar.name = "Hotbar"
-	hotbar.anchor_left = 0.5
+	hotbar.anchor_left = 0.02 if _is_mobile else 0.5
 	hotbar.anchor_top = 1.0
-	hotbar.anchor_right = 0.5
+	hotbar.anchor_right = 0.98 if _is_mobile else 0.5
 	hotbar.anchor_bottom = 1.0
-	hotbar.offset_left = -190
+	hotbar.offset_left = 0.0 if _is_mobile else -310.0
 	hotbar.offset_top = -68
-	hotbar.offset_right = 190
+	hotbar.offset_right = 0.0 if _is_mobile else 310.0
 	hotbar.offset_bottom = -10
 	hotbar.add_theme_constant_override("separation", 5)
 	_game_hud.add_child(hotbar)
-	for index in range(6):
+	for index in range(9):
 		var slot := _button("—", 54)
-		slot.custom_minimum_size = Vector2(56, 54)
+		slot.custom_minimum_size = Vector2(0, 54)
+		slot.add_theme_font_size_override("font_size", 9 if _is_mobile else 12)
 		slot.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		slot.pressed.connect(_on_hotbar_pressed.bind(index))
 		hotbar.add_child(slot)
 		_hotbar_buttons.append(slot)
-	var hint := _label("WASD mover · ratón mirar · clic izq. minar · clic der. colocar · Espacio saltar · I inventario", 13, Color(0.96, 0.94, 0.84))
+	var hint := _label("WASD mover · ratón mirar · clic izq. minar · clic der. colocar · Espacio saltar · I inventario · 1-9 barra", 13, Color(0.96, 0.94, 0.84))
 	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	hint.anchor_left = 0.5
 	hint.anchor_top = 1.0
@@ -333,7 +337,7 @@ func _build_inventory_overlay() -> void:
 	close_button.custom_minimum_size.x = 84
 	close_button.pressed.connect(func() -> void: close_inventory())
 	heading.add_child(close_button)
-	var subtitle := _label("Toca una casilla para intercambiarla con la ranura seleccionada.", 13, Color(0.73, 0.86, 0.78))
+	var subtitle := _label("Elige una casilla para intercambiarla con la ranura seleccionada.", 13, Color(0.73, 0.86, 0.78))
 	column.add_child(subtitle)
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL

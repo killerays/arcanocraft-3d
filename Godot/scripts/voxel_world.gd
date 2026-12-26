@@ -312,6 +312,7 @@ func _finish_chunk(job: Dictionary) -> void:
 				data[index] = int(changed[index_text])
 	_chunk_data[key] = data
 	_build_chunk_mesh(key, data)
+	_spawn_chunk_plants(key)
 	for neighbor in [Vector2i(key.x - 1, key.y), Vector2i(key.x + 1, key.y), Vector2i(key.x, key.y - 1), Vector2i(key.x, key.y + 1)]:
 		_schedule_rebuild(neighbor)
 
@@ -530,11 +531,115 @@ func _schedule_rebuild(key: Vector2i) -> void:
 func _unload_distant_chunks() -> void:
 	for key in _chunk_data.keys():
 		if _chunk_distance(key, _center_chunk) > VIEW_RADIUS + 1:
+			_remove_chunk_plants(key)
 			_chunk_data.erase(key)
 			if _chunk_nodes.has(key):
 				if is_instance_valid(_chunk_nodes[key]):
 					_chunk_nodes[key].queue_free()
 				_chunk_nodes.erase(key)
+
+func _spawn_chunk_plants(chunk_key: Vector2i) -> void:
+	for plant_key in plants.keys():
+		var coordinates := _plant_coordinates(str(plant_key))
+		var plant_chunk := Vector2i(floori(coordinates.x / float(CHUNK_SIZE)), floori(coordinates.z / float(CHUNK_SIZE)))
+		if plant_chunk == chunk_key:
+			_create_plant_visual(str(plant_key), plants[plant_key], _plant_stage(plants[plant_key], world_time_seconds))
+
+func _remove_chunk_plants(chunk_key: Vector2i) -> void:
+	for plant_key in _plant_nodes.keys():
+		var coordinates := _plant_coordinates(str(plant_key))
+		var plant_chunk := Vector2i(floori(coordinates.x / float(CHUNK_SIZE)), floori(coordinates.z / float(CHUNK_SIZE)))
+		if plant_chunk == chunk_key:
+			_remove_plant_visual(str(plant_key))
+
+func _create_plant_visual(plant_key: String, plant: Dictionary, stage: int) -> void:
+	_remove_plant_visual(plant_key)
+	var coordinates := _plant_coordinates(plant_key)
+	var root := Node3D.new()
+	root.name = "Plant_%s" % plant_key.replace(",", "_")
+	root.position = Vector3(coordinates.x + 0.5, coordinates.y, coordinates.z + 0.5)
+	root.set_meta("growth_stage", stage)
+	var area := Area3D.new()
+	area.name = "HarvestTarget"
+	area.collision_layer = 2
+	area.collision_mask = 0
+	area.set_meta("plant_key", plant_key)
+	var collision := CollisionShape3D.new()
+	var shape := BoxShape3D.new()
+	shape.size = Vector3(0.9, 1.25, 0.9)
+	collision.shape = shape
+	collision.position.y = 0.62
+	area.add_child(collision)
+	root.add_child(area)
+	if plant["kind"] == "wheat":
+		var height := 0.24 + float(stage) * 0.15
+		var leaf_color := [Color(0.33, 0.62, 0.24), Color(0.48, 0.69, 0.22), Color(0.71, 0.68, 0.27), Color(0.86, 0.72, 0.35)][stage - 1]
+		_add_plant_box(root, Vector3(0.045, height, 0.045), Vector3(0.0, height * 0.5, 0.0), Color(0.28, 0.45, 0.18))
+		_add_plant_box(root, Vector3(0.055, height, 0.035), Vector3(0.0, height * 0.5, 0.0), leaf_color, deg_to_rad(38.0))
+		_add_plant_box(root, Vector3(0.035, height * 0.78, 0.055), Vector3(0.0, height * 0.5, 0.0), leaf_color, deg_to_rad(-38.0))
+		if stage >= 3:
+			_add_plant_box(root, Vector3(0.16, 0.12, 0.16), Vector3(0.0, height + 0.035, 0.0), Color(0.89, 0.76, 0.35))
+	else:
+		var mature := stage >= 3
+		var trunk_height := 0.28 if stage == 1 else (0.72 if stage == 2 else 1.35)
+		var canopy_size := 0.32 if stage == 1 else (0.82 if stage == 2 else 1.5)
+		_add_plant_box(root, Vector3(0.18 if mature else 0.10, trunk_height, 0.18 if mature else 0.10), Vector3(0.0, trunk_height * 0.5, 0.0), Color(0.43, 0.27, 0.14))
+		_add_plant_box(root, Vector3(canopy_size, canopy_size * 0.68, canopy_size), Vector3(0.0, trunk_height + canopy_size * 0.22, 0.0), Color(0.20, 0.48, 0.23))
+		if stage >= 4:
+			for fruit_position in [Vector3(-0.38, trunk_height + 0.18, -0.25), Vector3(0.31, trunk_height + 0.24, 0.27), Vector3(0.05, trunk_height + 0.38, -0.34)]:
+				var fruit := MeshInstance3D.new()
+				var fruit_mesh := SphereMesh.new()
+				fruit_mesh.radius = 0.13
+				fruit_mesh.height = 0.26
+				fruit.mesh = fruit_mesh
+				fruit.position = fruit_position
+				var fruit_material := StandardMaterial3D.new()
+				fruit_material.albedo_color = Color(0.84, 0.19, 0.12)
+				fruit_material.roughness = 0.85
+				fruit.material_override = fruit_material
+				root.add_child(fruit)
+	add_child(root)
+	_plant_nodes[plant_key] = root
+
+func _add_plant_box(parent: Node3D, size: Vector3, local_position: Vector3, color: Color, yaw: float = 0.0) -> void:
+	var visual := MeshInstance3D.new()
+	var mesh := BoxMesh.new()
+	mesh.size = size
+	visual.mesh = mesh
+	visual.position = local_position
+	visual.rotation.y = yaw
+	var material := StandardMaterial3D.new()
+	material.albedo_color = color
+	material.roughness = 0.92
+	visual.material_override = material
+	parent.add_child(visual)
+
+func _remove_plant_visual(plant_key: String) -> void:
+	if not _plant_nodes.has(plant_key):
+		return
+	var node: Node3D = _plant_nodes[plant_key]
+	_plant_nodes.erase(plant_key)
+	if is_instance_valid(node):
+		node.queue_free()
+
+func _plant_stage(plant: Dictionary, world_time: float) -> int:
+	var elapsed := maxf(world_time - float(plant.get("planted_at", 0.0)), 0.0)
+	if plant["kind"] == "wheat":
+		return clampi(int(floori(elapsed / CROP_STAGE_SECONDS)) + 1, 1, 4)
+	if elapsed < SAPLING_STAGE_SECONDS:
+		return 1
+	if elapsed < SAPLING_STAGE_SECONDS * 2.0:
+		return 2
+	return 4 if world_time >= float(plant.get("fruit_ready_at", INF)) else 3
+
+func _plant_key(x: int, y: int, z: int) -> String:
+	return "%d,%d,%d" % [x, y, z]
+
+func _plant_coordinates(plant_key: String) -> Vector3i:
+	var parts := plant_key.split(",")
+	if parts.size() != 3:
+		return Vector3i(-1, -1, -1)
+	return Vector3i(int(parts[0]), int(parts[1]), int(parts[2]))
 
 func _chunk_distance(a: Vector2i, b: Vector2i) -> float:
 	return Vector2(float(a.x - b.x), float(a.y - b.y)).length()

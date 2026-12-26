@@ -20,3 +20,7 @@ El workflow `.github/workflows/godot-ios-ipa.yml` compila en un runner macOS, ex
 [Ver compilaciones y descargar la IPA](https://github.com/killerays/arcanocraft-3d/actions/workflows/godot-ios-ipa.yml). Cuando una ejecución termine correctamente, descarga el artefacto `Arcanocraft-Survival-iOS-IPA` desde su página; GitHub lo conserva durante 30 días.
 
 La IPA sale **sin firmar**: no contiene un certificado ni un perfil de aprovisionamiento. La exportación Godot usa un Team ID de ejemplo de diez caracteres porque el exportador exige uno; el workflow desactiva la firma de Xcode. Para instalarla, impórtala en SideInstaller y deja que ese instalador la firme con su propio método. Esta IPA no se puede instalar directamente desde Archivos ni distribuir por App Store.
+
+## Juego para Windows
+
+El workflow `.github/workflows/godot-windows-exe.yml` exporta el juego para Windows x86_64 cuando se suben cambios de `Godot/` a `main`, o al iniciarlo manualmente desde GitHub Actions. Descarga el artefacto `Arcanocraft-Survival-Windows`, extrae el `.exe` y el `.pck` en la misma carpeta y abre `Arcanocraft-Survival.exe`. La exportación requiere enviar juntos ambos archivos para incluir los datos del juego.

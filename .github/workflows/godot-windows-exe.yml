@@ -1,0 +1,60 @@
+name: Build Godot Windows EXE
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'Godot/**'
+      - '.github/workflows/godot-windows-exe.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Godot 4.4.1 and Windows export templates
+        shell: pwsh
+        run: |
+          $version = '4.4.1'
+          $godotArchive = Join-Path $env:RUNNER_TEMP 'godot.zip'
+          $templatesArchive = Join-Path $env:RUNNER_TEMP 'templates.tpz'
+          Invoke-WebRequest -Uri "https://github.com/godotengine/godot/releases/download/${version}-stable/Godot_v${version}-stable_win64.exe.zip" -OutFile $godotArchive
+          Invoke-WebRequest -Uri "https://github.com/godotengine/godot/releases/download/${version}-stable/Godot_v${version}-stable_export_templates.tpz" -OutFile $templatesArchive
+          $godotDirectory = Join-Path $env:RUNNER_TEMP 'godot'
+          Expand-Archive -Path $godotArchive -DestinationPath $godotDirectory -Force
+          $templatesZip = Join-Path $env:RUNNER_TEMP 'templates.zip'
+          Copy-Item $templatesArchive $templatesZip
+          $templatesDirectory = Join-Path $env:RUNNER_TEMP 'templates'
+          Expand-Archive -Path $templatesZip -DestinationPath $templatesDirectory -Force
+          $templateInstallDirectory = Join-Path $env:APPDATA "Godot\export_templates\$version.stable"
+          New-Item -ItemType Directory -Path $templateInstallDirectory -Force | Out-Null
+          Copy-Item (Join-Path $templatesDirectory 'templates\*') $templateInstallDirectory -Recurse -Force
+          $godotExecutable = Join-Path $godotDirectory "Godot_v${version}-stable_win64.exe"
+          "GODOT_BIN=$godotExecutable" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
+
+      - name: Import project and export Windows game
+        shell: pwsh
+        run: |
+          & $env:GODOT_BIN --headless --path Godot --editor --import
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & $env:GODOT_BIN --headless --path Godot --quit-after 3
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          New-Item -ItemType Directory -Path Godot/build -Force | Out-Null
+          & $env:GODOT_BIN --headless --path Godot --export-release 'Windows Desktop' "$env:GITHUB_WORKSPACE\Godot\build\Arcanocraft-Survival.exe"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (-not (Test-Path 'Godot/build/Arcanocraft-Survival.exe')) { throw 'Godot did not create the Windows executable.' }
+          if (-not (Test-Path 'Godot/build/Arcanocraft-Survival.pck')) { throw 'Godot did not create the game data file required beside the executable.' }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Arcanocraft-Survival-Windows
+          path: |
+            Godot/build/Arcanocraft-Survival.exe
+            Godot/build/Arcanocraft-Survival.pck
+          if-no-files-found: error
+          retention-days: 30

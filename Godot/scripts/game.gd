@@ -20,6 +20,7 @@ var _snow_mesh: SphereMesh
 var _inventory: Array = []
 var _selected_slot := 0
 var _day_time := 12.0
+var _world_seconds := 0.0
 var _weather := "Despejado"
 var _weather_timer := 42.0
 var _weather_rng := RandomNumberGenerator.new()
@@ -68,6 +69,8 @@ func _process(delta: float) -> void:
 	if not _world_ready or _paused:
 		return
 	_day_time = fposmod(_day_time + delta * 24.0 / DAY_LENGTH_SECONDS, 24.0)
+	_world_seconds += delta
+	world.update_plant_growth(_world_seconds, delta)
 	_weather_timer -= delta
 	if _weather_timer <= 0.0:
 		_roll_weather()
@@ -100,7 +103,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if event.keycode == KEY_I or event.keycode == KEY_TAB:
 			_toggle_inventory()
 			get_viewport().set_input_as_handled()
-		elif event.keycode >= KEY_1 and event.keycode <= KEY_6:
+		elif event.keycode >= KEY_1 and event.keycode <= KEY_9:
 			_select_hotbar(event.keycode - KEY_1)
 		elif event.keycode == KEY_SPACE:
 			player.request_jump()
@@ -196,14 +199,18 @@ func _start_world(world_seed: int, save_data: Dictionary) -> void:
 	var saved_modifications: Dictionary = {}
 	if raw_modifications is Dictionary:
 		saved_modifications = raw_modifications
-	world.configure(world_seed, saved_modifications)
+	var plant_data: Variant = save_data.get("plants", {})
+	var saved_plants: Dictionary = plant_data if plant_data is Dictionary else {}
+	var world_seconds: Variant = save_data.get("world_seconds", 0.0)
+	_world_seconds = maxf(float(world_seconds), 0.0) if world_seconds is int or world_seconds is float else 0.0
+	world.configure(world_seed, saved_modifications, saved_plants, _world_seconds)
 	var inventory_data: Variant = save_data.get("inventory", [])
 	var saved_inventory: Array = []
 	if inventory_data is Array:
 		saved_inventory = inventory_data
 	_load_inventory(saved_inventory)
 	var selected_slot: Variant = save_data.get("selected_slot", 0)
-	_selected_slot = clampi(int(selected_slot), 0, 5) if selected_slot is int or selected_slot is float else 0
+	_selected_slot = clampi(int(selected_slot), 0, 8) if selected_slot is int or selected_slot is float else 0
 	var day_time: Variant = save_data.get("day_time", 12.0)
 	_day_time = fposmod(float(day_time), 24.0) if day_time is int or day_time is float else 12.0
 	var weather_value := str(save_data.get("weather", "Despejado"))
@@ -253,6 +260,24 @@ func _mine_block() -> void:
 	var hit: Dictionary = player.ray_target(5.0)
 	if hit.is_empty():
 		return
+	var collider = hit.get("collider")
+	if collider != null and collider.has_meta("plant_key"):
+		var plant_key := str(collider.get_meta("plant_key"))
+		var harvest: Dictionary = world.get_plant_harvest(plant_key, _world_seconds)
+		if harvest.is_empty():
+			return
+		var harvest_id := int(harvest.get("item_id", BlockCatalog.AIR))
+		var harvest_count := int(harvest.get("count", 0))
+		if not _can_add_item(harvest_id, harvest_count):
+			return
+		var collected: Dictionary = world.harvest_plant(plant_key, _world_seconds)
+		if not collected.is_empty():
+			_add_item(harvest_id, harvest_count)
+			hud.update_hotbar(_inventory, _selected_slot)
+			if hud.is_inventory_open():
+				_refresh_inventory()
+			_save_game()
+		return
 	var block_position: Vector3 = hit.position - hit.normal * 0.015
 	var x := floori(block_position.x)
 	var y := floori(block_position.y)
@@ -276,13 +301,26 @@ func _place_block() -> void:
 		return
 	var item: Dictionary = _inventory[_selected_slot]
 	var block_id := int(item.get("id", 0))
-	if int(item.get("count", 0)) <= 0 or not BlockCatalog.is_placeable(block_id):
+	if int(item.get("count", 0)) <= 0:
 		return
 	var target: Vector3 = hit.position + hit.normal * 0.015
 	var x := floori(target.x)
 	var y := floori(target.y)
 	var z := floori(target.z)
 	if y < 1 or y >= VoxelWorldScript.WORLD_HEIGHT:
+		return
+	if block_id == BlockCatalog.WHEAT_SEEDS or block_id == BlockCatalog.APPLE_SAPLING:
+		if hit.normal.y < 0.5:
+			return
+		var kind := "wheat" if block_id == BlockCatalog.WHEAT_SEEDS else "apple_tree"
+		if world.plant_at(x, y, z, kind, _world_seconds):
+			_consume_item(block_id, 1)
+			hud.update_hotbar(_inventory, _selected_slot)
+			if hud.is_inventory_open():
+				_refresh_inventory()
+			_save_game()
+		return
+	if not BlockCatalog.is_placeable(block_id):
 		return
 	if world.get_block(x, y, z) != BlockCatalog.AIR:
 		return
@@ -346,7 +384,7 @@ func _return_to_title() -> void:
 	hud.show_start_menu(FileAccess.file_exists(SAVE_PATH))
 
 func _select_hotbar(slot: int) -> void:
-	_selected_slot = clampi(slot, 0, 5)
+	_selected_slot = clampi(slot, 0, 8)
 	hud.update_hotbar(_inventory, _selected_slot)
 	if hud.is_inventory_open():
 		_refresh_inventory()
@@ -354,7 +392,7 @@ func _select_hotbar(slot: int) -> void:
 func _select_inventory_slot(slot: int) -> void:
 	if slot < 0 or slot >= _inventory.size():
 		return
-	if slot < 6:
+	if slot < 9:
 		_selected_slot = slot
 	else:
 		var temporary: Dictionary = _inventory[_selected_slot]
@@ -371,6 +409,8 @@ func _reset_inventory() -> void:
 	_inventory[1] = {"id": BlockCatalog.WOOD, "count": 8}
 	_inventory[2] = {"id": BlockCatalog.STONE, "count": 12}
 	_inventory[3] = {"id": BlockCatalog.SAND, "count": 6}
+	_inventory[4] = {"id": BlockCatalog.WHEAT_SEEDS, "count": 8}
+	_inventory[5] = {"id": BlockCatalog.APPLE_SAPLING, "count": 3}
 	_selected_slot = 0
 
 func _load_inventory(saved: Array) -> void:
@@ -380,7 +420,7 @@ func _load_inventory(saved: Array) -> void:
 	for index in range(mini(saved.size(), _inventory.size())):
 		if saved[index] is Dictionary:
 			_inventory[index] = {
-				"id": clampi(int(saved[index].get("id", 0)), 0, BlockCatalog.STICK),
+				"id": clampi(int(saved[index].get("id", 0)), 0, BlockCatalog.APPLE),
 				"count": clampi(int(saved[index].get("count", 0)), 0, 64)
 			}
 
@@ -499,6 +539,8 @@ func _save_game() -> void:
 		"inventory": _inventory.duplicate(true),
 		"selected_slot": _selected_slot,
 		"day_time": _day_time,
+		"world_seconds": _world_seconds,
+		"plants": world.get_saved_plants(),
 		"weather": _weather,
 		"weather_timer": _weather_timer,
 		"modifications": world.get_saved_modifications()
@@ -561,7 +603,7 @@ func _biome_label(biome: String) -> String:
 			return "Pradera"
 
 func _is_mobile() -> bool:
-	return OS.has_feature("mobile") or DisplayServer.is_touchscreen_available()
+	return OS.has_feature("mobile")
 
 func _number_or(value: Variant, fallback: float) -> float:
 	if value is int or value is float:

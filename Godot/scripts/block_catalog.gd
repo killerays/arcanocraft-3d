@@ -73,7 +73,7 @@ static func drop_id(block_id: int) -> int:
 	return block_id
 
 static func is_placeable(block_id: int) -> bool:
-	return block_id > AIR and block_id != WATER and block_id != BEDROCK and block_id != STICK
+	return block_id > AIR and block_id <= STICK and block_id != WATER and block_id != BEDROCK and block_id != STICK
 
 static func base_color(block_id: int, face: int) -> Color:
 	var color := Color(0.8, 0.8, 0.8)
