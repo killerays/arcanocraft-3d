@@ -51,17 +51,26 @@ jobs:
           Write-Host 'Windows export output:'
           Get-ChildItem -Path $buildDirectory -Force | Format-Table Name, Length
           $executablePath = Join-Path $buildDirectory 'Arcanocraft-Survival.exe'
-          if (-not (Test-Path $executablePath)) {
+          if (-not (Test-Path -LiteralPath $executablePath -PathType Leaf)) {
             Write-Host 'Matching files found under the workspace:'
             Get-ChildItem -Path $env:GITHUB_WORKSPACE -Filter 'Arcanocraft-Survival*' -File -Recurse | Format-Table FullName, Length
             throw "Godot did not create the Windows executable at $executablePath."
           }
+          if ((Get-Item -LiteralPath $executablePath).Length -eq 0) {
+            throw "Godot created an empty Windows executable at $executablePath."
+          }
+          $artifactDirectory = Join-Path $env:GITHUB_WORKSPACE 'windows-artifact'
+          New-Item -ItemType Directory -Path $artifactDirectory -Force | Out-Null
+          $artifactPath = Join-Path $artifactDirectory 'Arcanocraft-Survival.exe'
+          Copy-Item -LiteralPath $executablePath -Destination $artifactPath -Force
+          if (-not (Test-Path -LiteralPath $artifactPath -PathType Leaf)) {
+            throw "The staged Windows executable was not created at $artifactPath."
+          }
+          Get-Item -LiteralPath $artifactPath | Format-Table FullName, Length
 
       - uses: actions/upload-artifact@v4
         with:
           name: Arcanocraft-Survival-Windows
-          path: |
-            Godot/build/Arcanocraft-Survival.exe
-            Godot/build/Arcanocraft-Survival.pck
+          path: windows-artifact/Arcanocraft-Survival.exe
           if-no-files-found: error
           retention-days: 30
