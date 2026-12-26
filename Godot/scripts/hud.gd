@@ -2,7 +2,6 @@ extends CanvasLayer
 
 const BlockCatalog = preload("res://scripts/block_catalog.gd")
 const JoystickScript = preload("res://scripts/touch_joystick.gd")
-const GAME_ICON: Texture2D = preload("res://assets/icon.png")
 
 signal new_world_requested(seed_text: String)
 signal continue_requested
@@ -28,10 +27,15 @@ var _selected_slot := 0
 var _menu_overlay: Control
 var _inventory_open := false
 var _is_mobile := false
+var _game_icon: Texture2D
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_is_mobile = OS.has_feature("mobile")
+	var icon_image := Image.new()
+	var icon_data := FileAccess.get_file_as_bytes("res://assets/icon.png")
+	if icon_image.load_png_from_buffer(icon_data) == OK:
+		_game_icon = ImageTexture.create_from_image(icon_image)
 	_root = Control.new()
 	_root.name = "Interface"
 	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -56,7 +60,7 @@ func show_start_menu(can_continue: bool) -> void:
 	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(column)
 	var icon := TextureRect.new()
-	icon.texture = GAME_ICON
+	icon.texture = _game_icon
 	var icon_size := 62.0 if _is_mobile else 88.0
 	icon.custom_minimum_size = Vector2(icon_size, icon_size)
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
