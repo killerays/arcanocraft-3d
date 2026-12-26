@@ -41,12 +41,12 @@ jobs:
         shell: pwsh
         run: |
           & $env:GODOT_BIN --headless --path Godot --editor --import
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (($LASTEXITCODE -is [int]) -and ($LASTEXITCODE -ne 0)) { throw "Godot command failed with exit code $LASTEXITCODE." }
           & $env:GODOT_BIN --headless --path Godot --quit-after 3
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (($LASTEXITCODE -is [int]) -and ($LASTEXITCODE -ne 0)) { throw "Godot command failed with exit code $LASTEXITCODE." }
           New-Item -ItemType Directory -Path Godot/build -Force | Out-Null
           & $env:GODOT_BIN --headless --path Godot --export-release 'Windows Desktop' 'build/Arcanocraft-Survival.exe'
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (($LASTEXITCODE -is [int]) -and ($LASTEXITCODE -ne 0)) { throw "Godot command failed with exit code $LASTEXITCODE." }
           $buildDirectory = Join-Path $env:GITHUB_WORKSPACE 'Godot\build'
           Write-Host 'Windows export output:'
           Get-ChildItem -Path $buildDirectory -Force | Format-Table Name, Length
