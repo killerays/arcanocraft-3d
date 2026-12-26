@@ -1,0 +1,82 @@
+name: Build Godot iOS IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'Godot/**'
+      - '.github/workflows/godot-ios-ipa.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build-ios:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Godot 4.4.1 and iOS export templates
+        shell: bash
+        run: |
+          set -euo pipefail
+          GODOT_VERSION="4.4.1"
+          curl --fail --location --silent --show-error \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_macos.universal.zip" \
+            --output "$RUNNER_TEMP/godot.zip"
+          unzip -q "$RUNNER_TEMP/godot.zip" -d "$RUNNER_TEMP/godot"
+          curl --fail --location --silent --show-error \
+            "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_export_templates.tpz" \
+            --output "$RUNNER_TEMP/templates.tpz"
+          mkdir -p "$RUNNER_TEMP/templates"
+          unzip -q "$RUNNER_TEMP/templates.tpz" -d "$RUNNER_TEMP/templates"
+          TEMPLATE_DIR="$HOME/Library/Application Support/Godot/export_templates/${GODOT_VERSION}.stable"
+          mkdir -p "$TEMPLATE_DIR"
+          cp -R "$RUNNER_TEMP/templates/templates/." "$TEMPLATE_DIR/"
+          echo "GODOT_BIN=$RUNNER_TEMP/godot/Godot.app/Contents/MacOS/Godot" >> "$GITHUB_ENV"
+
+      - name: Import and export the iOS Xcode project
+        shell: bash
+        run: |
+          set -euo pipefail
+          "$GODOT_BIN" --headless --path Godot --editor --import
+          "$GODOT_BIN" --headless --path Godot --quit-after 3
+          "$GODOT_BIN" --headless --path Godot --export-release "iOS" build/Arcanocraft.zip
+          mkdir -p Godot/build/exported
+          unzip -q Godot/build/Arcanocraft.zip -d Godot/build/exported
+
+      - name: Build and package an unsigned IPA
+        shell: bash
+        run: |
+          set -euo pipefail
+          PROJECT="$(find Godot/build/exported -maxdepth 3 -name '*.xcodeproj' -print -quit)"
+          if [[ -z "$PROJECT" ]]; then
+            echo "Godot did not produce an Xcode project" >&2
+            find Godot/build/exported -maxdepth 3 -print >&2
+            exit 1
+          fi
+          SCHEME="$(xcodebuild -list -project "$PROJECT" | awk '/Schemes:/ { getline; gsub(/^[[:space:]]+|[[:space:]]+$/, ""); print; exit }')"
+          if [[ -z "$SCHEME" ]]; then
+            echo "The exported Xcode project has no shared scheme" >&2
+            xcodebuild -list -project "$PROJECT" >&2
+            exit 1
+          fi
+          DERIVED="$(pwd)/Godot/build/DerivedData"
+          xcodebuild -project "$PROJECT" -scheme "$SCHEME" -configuration Release \
+            -sdk iphoneos -derivedDataPath "$DERIVED" CODE_SIGNING_ALLOWED=NO build
+          APP="$(find "$DERIVED/Build/Products/Release-iphoneos" -maxdepth 1 -type d -name '*.app' -print -quit)"
+          if [[ -z "$APP" ]]; then
+            echo "Xcode did not produce an iPhone .app" >&2
+            exit 1
+          fi
+          mkdir -p Godot/build/ipa/Payload
+          ditto "$APP" Godot/build/ipa/Payload/Arcanocraft.app
+          (cd Godot/build/ipa && /usr/bin/zip -qry Arcanocraft-survival-unsigned.ipa Payload)
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Arcanocraft-Survival-iOS-IPA
+          path: Godot/build/ipa/Arcanocraft-survival-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 30
