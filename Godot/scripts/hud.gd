@@ -2,6 +2,7 @@ extends CanvasLayer
 
 const BlockCatalog = preload("res://scripts/block_catalog.gd")
 const JoystickScript = preload("res://scripts/touch_joystick.gd")
+const GAME_ICON: Texture2D = preload("res://assets/icon.png")
 
 signal new_world_requested(seed_text: String)
 signal continue_requested
@@ -55,7 +56,7 @@ func show_start_menu(can_continue: bool) -> void:
 	column.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	scroll.add_child(column)
 	var icon := TextureRect.new()
-	icon.texture = load("res://assets/icon.png")
+	icon.texture = GAME_ICON
 	var icon_size := 62.0 if _is_mobile else 88.0
 	icon.custom_minimum_size = Vector2(icon_size, icon_size)
 	icon.expand_mode = TextureRect.EXPAND_IGNORE_SIZE

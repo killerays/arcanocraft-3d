@@ -3,7 +3,6 @@ config_version=5
 [application]
 config/name="Arcanocraft: Survival"
 config/version="1.0"
-config/icon="res://assets/icon.png"
 run/main_scene="res://scenes/main.tscn"
 
 [display]
