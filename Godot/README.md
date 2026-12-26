@@ -17,4 +17,6 @@ El atlas del juego web vive embebido como dibujo Canvas dentro de `game.html`, n
 
 El workflow `.github/workflows/godot-ios-ipa.yml` compila en un runner macOS, exporta el proyecto Xcode y publica `Arcanocraft-survival-unsigned.ipa` como artefacto de GitHub Actions. Se puede lanzar con `workflow_dispatch` después de que el workflow esté en GitHub, o se ejecuta al subir cambios de `Godot/` a `main`.
 
+[Ver compilaciones y descargar la IPA](https://github.com/killerays/arcanocraft-3d/actions/workflows/godot-ios-ipa.yml). Cuando una ejecución termine correctamente, descarga el artefacto `Arcanocraft-Survival-iOS-IPA` desde su página; GitHub lo conserva durante 30 días.
+
 La IPA sale **sin firmar**: no contiene un certificado ni un perfil de aprovisionamiento. La exportación Godot usa un Team ID de ejemplo de diez caracteres porque el exportador exige uno; el workflow desactiva la firma de Xcode. Para instalarla, impórtala en SideInstaller y deja que ese instalador la firme con su propio método. Esta IPA no se puede instalar directamente desde Archivos ni distribuir por App Store.
