@@ -23,7 +23,7 @@ jobs:
           $version = '4.4.1'
           $godotArchive = Join-Path $env:RUNNER_TEMP 'godot.zip'
           $templatesArchive = Join-Path $env:RUNNER_TEMP 'templates.tpz'
-          Invoke-WebRequest -Uri "https://github.com/godotengine/godot/releases/download/${version}-stable/Godot_v${version}-stable_win64_console.exe.zip" -OutFile $godotArchive
+          Invoke-WebRequest -Uri "https://github.com/godotengine/godot/releases/download/${version}-stable/Godot_v${version}-stable_win64.exe.zip" -OutFile $godotArchive
           Invoke-WebRequest -Uri "https://github.com/godotengine/godot/releases/download/${version}-stable/Godot_v${version}-stable_export_templates.tpz" -OutFile $templatesArchive
           $godotDirectory = Join-Path $env:RUNNER_TEMP 'godot'
           Expand-Archive -Path $godotArchive -DestinationPath $godotDirectory -Force
@@ -39,24 +39,30 @@ jobs:
             Get-ChildItem -Path $templateInstallDirectory -Force | Format-Table Name, Length
             throw "Godot Windows release template was not installed at $releaseTemplate."
           }
-          $godotExecutable = Join-Path $godotDirectory "Godot_v${version}-stable_win64_console.exe"
+          $godotExecutable = Join-Path $godotDirectory "Godot_v${version}-stable_win64.exe"
           "GODOT_BIN=$godotExecutable" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
 
       - name: Import project and export Windows game
         shell: pwsh
         run: |
           $projectDirectory = Join-Path $env:GITHUB_WORKSPACE 'Godot'
-          & $env:GODOT_BIN --headless --path $projectDirectory --editor --import
-          if ($LASTEXITCODE -ne 0) { throw "Godot import failed with exit code $LASTEXITCODE." }
-          & $env:GODOT_BIN --headless --path $projectDirectory --quit-after 3
-          if ($LASTEXITCODE -ne 0) { throw "Godot project check failed with exit code $LASTEXITCODE." }
+          function Invoke-Godot {
+            param([string]$Name, [string[]]$Arguments)
+            $stdout = Join-Path $env:RUNNER_TEMP "godot-$Name.stdout.log"
+            $stderr = Join-Path $env:RUNNER_TEMP "godot-$Name.stderr.log"
+            $process = Start-Process -FilePath $env:GODOT_BIN -ArgumentList $Arguments -Wait -PassThru `
+              -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+            if (Test-Path -LiteralPath $stdout) { Get-Content -LiteralPath $stdout | Write-Host }
+            if (Test-Path -LiteralPath $stderr) { Get-Content -LiteralPath $stderr | Write-Host }
+            if ($process.ExitCode -ne 0) { throw "Godot $Name failed with exit code $($process.ExitCode)." }
+          }
+          Invoke-Godot -Name 'import' -Arguments @('--headless', '--path', $projectDirectory, '--editor', '--import')
+          Invoke-Godot -Name 'check' -Arguments @('--headless', '--path', $projectDirectory, '--quit-after', '3')
           $buildDirectory = Join-Path $projectDirectory 'build'
           New-Item -ItemType Directory -Path $buildDirectory -Force | Out-Null
           $executablePath = Join-Path $buildDirectory 'Arcanocraft-Survival.exe'
           Write-Host "Export preset: Windows Desktop; project: $projectDirectory; output: $executablePath"
-          & $env:GODOT_BIN --headless --verbose --path $projectDirectory --export-release 'Windows Desktop' "$executablePath"
-          $exportExitCode = $LASTEXITCODE
-          if ($exportExitCode -ne 0) { throw "Godot Windows export failed with exit code $exportExitCode." }
+          Invoke-Godot -Name 'export' -Arguments @('--headless', '--verbose', '--path', $projectDirectory, '--export-release', '"Windows Desktop"', $executablePath)
           Write-Host 'Windows export output:'
           Get-ChildItem -Path $buildDirectory -Force | Format-Table Name, Length
           if (-not (Test-Path -LiteralPath $executablePath -PathType Leaf)) {
