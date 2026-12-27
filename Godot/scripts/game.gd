@@ -1170,7 +1170,7 @@ func _update_enemy_spawns(delta: float) -> void:
 				continue
 			var x := spawn_cell_x * int(HOSTILE_CELL_SIZE) + 32 + roundi(_hostile_hash(spawn_cell_x, spawn_cell_z, world.seed_value + 307) * 42.0) - 21
 			var z := spawn_cell_z * int(HOSTILE_CELL_SIZE) + 32 + roundi(_hostile_hash(spawn_cell_x, spawn_cell_z, world.seed_value + 311) * 42.0) - 21
-			var surface_y := world.surface_height_at(x, z)
+			var surface_y: int = world.surface_height_at(x, z)
 			if surface_y <= VoxelWorldScript.SEA_LEVEL + 1:
 				continue
 			var spawn_position := Vector3(x + 0.5, surface_y + 1.0, z + 0.5)
@@ -1217,7 +1217,7 @@ func _on_enemy_player_hit(damage: int, enemy_type: String, enemy_id: String) -> 
 	_combat_health = maxi(0, _combat_health - damage)
 	var enemy = _hostile_enemies.get(enemy_id)
 	if enemy != null and is_instance_valid(enemy):
-		var knockback := player.global_position - enemy.global_position
+		var knockback: Vector3 = player.global_position - enemy.global_position
 		knockback.y = 0.0
 		if knockback.length_squared() > 0.01:
 			player.velocity += knockback.normalized() * 2.2 + Vector3.UP * 1.0
@@ -1287,7 +1287,7 @@ func _cast_arcane_spell() -> void:
 		hud.show_combat_notice("El hechizo aún se está recargando.")
 		return
 	_spell_cooldown = 1.15
-	var forward := -player.camera.global_transform.basis.z
+	var forward: Vector3 = -player.camera.global_transform.basis.z
 	var projectile = MagicProjectileScript.new()
 	projectile.configure(player, forward, 44)
 	projectile.add_to_group("combat_projectiles")
