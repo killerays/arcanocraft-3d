@@ -143,7 +143,10 @@ func _normalize_item_amount(value: Variant) -> Dictionary:
 	if item_id <= BlockCatalog.AIR:
 		return {"error": "item desconocido: %s" % str(item_identifier)}
 	var amount: Variant = definition["count"]
-	if not amount is int or int(amount) <= 0:
+	if not (amount is int or amount is float):
+		return {"error": "count debe ser un entero positivo"}
+	var amount_value := float(amount)
+	if amount_value != floorf(amount_value) or amount_value <= 0.0:
 		return {"error": "count debe ser un entero positivo"}
 	return {"item_id": item_id, "count": int(amount)}
 

@@ -768,7 +768,7 @@ func _normalize_slots(saved: Variant, slot_count: int) -> Array:
 			item_id = BlockCatalog.runtime_id(str(namespaced_id))
 			if item_id < 0:
 				var saved_runtime_id: Variant = raw_slot.get("id", -1)
-				if saved_runtime_id is int and int(saved_runtime_id) > BlockCatalog.BASE_MAX_ITEM_ID and int(saved_runtime_id) <= BlockCatalog.MAX_ITEM_ID and BlockCatalog.is_valid_identifier(str(namespaced_id)):
+				if (saved_runtime_id is int or saved_runtime_id is float) and float(saved_runtime_id) == floorf(float(saved_runtime_id)) and int(saved_runtime_id) > BlockCatalog.BASE_MAX_ITEM_ID and int(saved_runtime_id) <= BlockCatalog.MAX_ITEM_ID and BlockCatalog.is_valid_identifier(str(namespaced_id)):
 					item_id = int(saved_runtime_id)
 					preserve_unknown = true
 		else:

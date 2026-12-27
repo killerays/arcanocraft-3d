@@ -366,7 +366,11 @@ static func _register_block_batch(raw_blocks: Array, source: String) -> bool:
 			_report_data_error("%s: bloque %d requiere un ID válido con namespace." % [source, index])
 			return false
 		var runtime_id: Variant = raw_block.get("runtime_id")
-		if not runtime_id is int or int(runtime_id) < 0 or int(runtime_id) > MAX_ITEM_ID:
+		if not (runtime_id is int or runtime_id is float):
+			_report_data_error("%s: '%s' requiere runtime_id entero entre 0 y %d." % [source, namespaced_id, MAX_ITEM_ID])
+			return false
+		var runtime_id_value := float(runtime_id)
+		if runtime_id_value != floorf(runtime_id_value) or runtime_id_value < 0.0 or runtime_id_value > MAX_ITEM_ID:
 			_report_data_error("%s: '%s' requiere runtime_id entero entre 0 y %d." % [source, namespaced_id, MAX_ITEM_ID])
 			return false
 		if source == BLOCKS_PATH:

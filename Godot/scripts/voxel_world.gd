@@ -600,8 +600,8 @@ func _stamp_guardian_sanctuary(data: PackedByteArray, key: Vector2i) -> void:
 			data[_index(x - key.x * CHUNK_SIZE, floor_y, z - key.y * CHUNK_SIZE)] = BlockCatalog.STONE
 	for post in [Vector2i(-3, -3), Vector2i(3, -3), Vector2i(-3, 3), Vector2i(3, 3)]:
 		for height in range(1, 4):
-			var x := SANCTUARY_CENTER.x + post.x
-			var z := SANCTUARY_CENTER.y + post.y
+			var x: int = SANCTUARY_CENTER.x + post.x
+			var z: int = SANCTUARY_CENTER.y + post.y
 			data[_index(x - key.x * CHUNK_SIZE, floor_y + height, z - key.y * CHUNK_SIZE)] = BlockCatalog.STONE
 	data[_index(SANCTUARY_CENTER.x - key.x * CHUNK_SIZE, floor_y + 1, SANCTUARY_CENTER.y - key.y * CHUNK_SIZE)] = BlockCatalog.CRYSTAL_ORE
 
