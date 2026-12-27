@@ -10,6 +10,8 @@ var move_vector := Vector2.ZERO
 var jump_requested := false
 var look_enabled := true
 var _pitch := 0.0
+var _sword_visual: Node3D
+var _sword_tween: Tween
 
 func _ready() -> void:
 	var capsule := CapsuleShape3D.new()
@@ -25,6 +27,7 @@ func _ready() -> void:
 	camera.fov = 78.0
 	camera.current = true
 	add_child(camera)
+	_build_sword_visual()
 	floor_snap_length = 0.25
 	floor_max_angle = deg_to_rad(48.0)
 
@@ -76,3 +79,55 @@ func ray_target(max_distance: float = 5.0) -> Dictionary:
 	query.collide_with_areas = true
 	query.exclude = [get_rid()]
 	return get_world_3d().direct_space_state.intersect_ray(query)
+
+
+func set_sword_equipped(equipped: bool) -> void:
+	if _sword_visual != null:
+		_sword_visual.visible = equipped
+
+func play_sword_swing() -> void:
+	if _sword_visual == null or not _sword_visual.visible:
+		return
+	if _sword_tween != null and _sword_tween.is_running():
+		_sword_tween.kill()
+	_sword_visual.position = Vector3(0.42, -0.36, -0.58)
+	_sword_visual.rotation = Vector3(deg_to_rad(-18.0), deg_to_rad(-16.0), deg_to_rad(-24.0))
+	_sword_tween = create_tween()
+	_sword_tween.tween_property(_sword_visual, "rotation", Vector3(deg_to_rad(46.0), deg_to_rad(-8.0), deg_to_rad(34.0)), 0.10)
+	_sword_tween.tween_property(_sword_visual, "rotation", Vector3(deg_to_rad(-18.0), deg_to_rad(-16.0), deg_to_rad(-24.0)), 0.16)
+
+func _build_sword_visual() -> void:
+	_sword_visual = Node3D.new()
+	_sword_visual.name = "HeldIronSword"
+	_sword_visual.position = Vector3(0.42, -0.36, -0.58)
+	_sword_visual.rotation = Vector3(deg_to_rad(-18.0), deg_to_rad(-16.0), deg_to_rad(-24.0))
+	_sword_visual.visible = false
+	camera.add_child(_sword_visual)
+	var blade_material := StandardMaterial3D.new()
+	blade_material.albedo_color = Color(0.72, 0.83, 0.84)
+	blade_material.metallic = 0.72
+	blade_material.roughness = 0.24
+	var blade := MeshInstance3D.new()
+	var blade_mesh := BoxMesh.new()
+	blade_mesh.size = Vector3(0.105, 0.66, 0.055)
+	blade.mesh = blade_mesh
+	blade.material_override = blade_material
+	blade.position.y = 0.39
+	_sword_visual.add_child(blade)
+	var guard := MeshInstance3D.new()
+	var guard_mesh := BoxMesh.new()
+	guard_mesh.size = Vector3(0.34, 0.075, 0.095)
+	guard.mesh = guard_mesh
+	guard.material_override = blade_material
+	guard.position.y = 0.075
+	_sword_visual.add_child(guard)
+	var handle := MeshInstance3D.new()
+	var handle_mesh := BoxMesh.new()
+	handle_mesh.size = Vector3(0.09, 0.24, 0.09)
+	handle.mesh = handle_mesh
+	var handle_material := StandardMaterial3D.new()
+	handle_material.albedo_color = Color(0.32, 0.18, 0.10)
+	handle_material.roughness = 0.88
+	handle.material_override = handle_material
+	handle.position.y = -0.08
+	_sword_visual.add_child(handle)

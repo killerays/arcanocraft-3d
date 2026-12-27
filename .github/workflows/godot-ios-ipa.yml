@@ -37,14 +37,16 @@ jobs:
           echo "GODOT_BIN=$RUNNER_TEMP/godot/Godot.app/Contents/MacOS/Godot" >> "$GITHUB_ENV"
 
       - name: Import and export the iOS Xcode project
+        working-directory: Godot
         shell: bash
         run: |
           set -euo pipefail
-          "$GODOT_BIN" --headless --path Godot --editor --import
-          "$GODOT_BIN" --headless --path Godot --quit-after 3
-          "$GODOT_BIN" --headless --path Godot --export-release "iOS" build/Arcanocraft.zip
-          mkdir -p Godot/build/exported
-          unzip -q Godot/build/Arcanocraft.zip -d Godot/build/exported
+          "$GODOT_BIN" --headless --path . --editor --import
+          "$GODOT_BIN" --headless --path . --quit-after 3
+          mkdir -p build
+          "$GODOT_BIN" --headless --path . --export-release "iOS" build/Arcanocraft.zip
+          mkdir -p build/exported
+          unzip -q build/Arcanocraft.zip -d build/exported
 
       - name: Build and package an unsigned IPA
         shell: bash

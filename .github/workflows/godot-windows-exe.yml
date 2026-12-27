@@ -38,14 +38,15 @@ jobs:
           "GODOT_BIN=$godotExecutable" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
 
       - name: Import project and export Windows game
+        working-directory: Godot
         shell: pwsh
         run: |
-          & $env:GODOT_BIN --headless --path Godot --editor --import
+          & $env:GODOT_BIN --headless --path . --editor --import
           if (($LASTEXITCODE -is [int]) -and ($LASTEXITCODE -ne 0)) { throw "Godot command failed with exit code $LASTEXITCODE." }
-          & $env:GODOT_BIN --headless --path Godot --quit-after 3
+          & $env:GODOT_BIN --headless --path . --quit-after 3
           if (($LASTEXITCODE -is [int]) -and ($LASTEXITCODE -ne 0)) { throw "Godot command failed with exit code $LASTEXITCODE." }
-          New-Item -ItemType Directory -Path Godot/build -Force | Out-Null
-          & $env:GODOT_BIN --headless --path Godot --export-release 'Windows Desktop' 'build/Arcanocraft-Survival.exe'
+          New-Item -ItemType Directory -Path build -Force | Out-Null
+          & $env:GODOT_BIN --headless --path . --export-release 'Windows Desktop' 'build/Arcanocraft-Survival.exe'
           if (($LASTEXITCODE -is [int]) -and ($LASTEXITCODE -ne 0)) { throw "Godot command failed with exit code $LASTEXITCODE." }
           $buildDirectory = Join-Path $env:GITHUB_WORKSPACE 'Godot\build'
           Write-Host 'Windows export output:'

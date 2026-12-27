@@ -11,6 +11,18 @@ Proyecto Godot 4.4 para la primera versión móvil y de escritorio del survival 
 - Recetas de tablones y palos. Ciclo día-noche, lluvia, tormenta, nieve y viento según el bioma.
 - Guardado automático y manual en `user://arcanocraft_survival.json`: semilla, posición y orientación del jugador, inventario, hora, clima y bloques modificados.
 
+## Diagnóstico y benchmark de rendimiento
+
+Durante una partida, pulsa `F3` o el botón `FPS` para abrir el panel. Muestra tiempos de frame, generación por chunk, colas de generación y malla, entidades activas y permite ajustar temporalmente el radio de chunks y los presupuestos de trabajo.
+
+Para comparar cambios con la misma semilla y carga, ejecuta desde esta carpeta:
+
+```sh
+godot --headless --path . --script res://tests/performance_benchmark.gd -- --seed=41027 --radius=1 --generation-ms=2 --mesh-ms=2
+```
+
+El benchmark espera a que los chunks y sus mallas estén listos y escribe una línea JSON con la versión de Godot, plataforma, tiempos de frame, tiempos de generación, parámetros usados y una huella determinista del terreno. Repite el mismo comando en el mismo dispositivo para comparar; cambia un parámetro cada vez.
+
 El atlas del juego web vive embebido como dibujo Canvas dentro de `game.html`, no como un recurso de imagen independiente que Godot pueda importar. Esta versión adapta su paleta de bloques y la identidad visual; las caras se dibujan en una malla por chunk con colores por vértice.
 
 ## IPA para iPhone
