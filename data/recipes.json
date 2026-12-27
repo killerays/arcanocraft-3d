@@ -1,0 +1,95 @@
+[
+  {
+    "id": "arcanocraft:planks",
+    "station": "inventory",
+    "ingredients": [
+      { "item": "arcanocraft:wood", "count": 1 }
+    ],
+    "output": { "item": "arcanocraft:planks", "count": 4 }
+  },
+  {
+    "id": "arcanocraft:sticks",
+    "station": "inventory",
+    "ingredients": [
+      { "item": "arcanocraft:planks", "count": 2 }
+    ],
+    "output": { "item": "arcanocraft:stick", "count": 4 }
+  },
+  {
+    "id": "arcanocraft:chest",
+    "station": "inventory",
+    "ingredients": [
+      { "item": "arcanocraft:planks", "count": 8 }
+    ],
+    "output": { "item": "arcanocraft:chest", "count": 1 }
+  },
+  {
+    "id": "arcanocraft:marine_chest",
+    "station": "inventory",
+    "ingredients": [
+      { "item": "arcanocraft:planks", "count": 6 },
+      { "item": "arcanocraft:sand", "count": 2 }
+    ],
+    "output": { "item": "arcanocraft:marine_chest", "count": 1 }
+  },
+  {
+    "id": "arcanocraft:backpack",
+    "station": "inventory",
+    "ingredients": [
+      { "item": "arcanocraft:planks", "count": 6 },
+      { "item": "arcanocraft:stick", "count": 2 }
+    ],
+    "output": { "item": "arcanocraft:backpack", "count": 1 }
+  },
+  {
+    "id": "arcanocraft:furnace",
+    "station": "inventory",
+    "ingredients": [
+      { "item": "arcanocraft:stone", "count": 8 }
+    ],
+    "output": { "item": "arcanocraft:furnace", "count": 1 }
+  },
+  {
+    "id": "arcanocraft:stonecutter",
+    "station": "inventory",
+    "ingredients": [
+      { "item": "arcanocraft:stone", "count": 3 },
+      { "item": "arcanocraft:stick", "count": 1 }
+    ],
+    "output": { "item": "arcanocraft:stonecutter", "count": 1 }
+  },
+  {
+    "id": "arcanocraft:smelt_iron",
+    "station": "furnace",
+    "ingredients": [
+      { "item": "arcanocraft:iron_ore", "count": 1 },
+      { "item": "arcanocraft:coal_ore", "count": 1 }
+    ],
+    "output": { "item": "arcanocraft:iron_ingot", "count": 1 }
+  },
+  {
+    "id": "arcanocraft:smelt_crystal",
+    "station": "furnace",
+    "ingredients": [
+      { "item": "arcanocraft:crystal_ore", "count": 1 },
+      { "item": "arcanocraft:coal_ore", "count": 1 }
+    ],
+    "output": { "item": "arcanocraft:crystal_shard", "count": 1 }
+  },
+  {
+    "id": "arcanocraft:stone_bricks",
+    "station": "stonecutter",
+    "ingredients": [
+      { "item": "arcanocraft:stone", "count": 1 }
+    ],
+    "output": { "item": "arcanocraft:stone_bricks", "count": 1 }
+  },
+  {
+    "id": "arcanocraft:chiseled_stone",
+    "station": "stonecutter",
+    "ingredients": [
+      { "item": "arcanocraft:stone_bricks", "count": 2 }
+    ],
+    "output": { "item": "arcanocraft:chiseled_stone", "count": 1 }
+  }
+]

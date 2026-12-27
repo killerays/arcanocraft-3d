@@ -23,7 +23,7 @@ jobs:
           $version = '4.4.1'
           $godotArchive = Join-Path $env:RUNNER_TEMP 'godot.zip'
           $templatesArchive = Join-Path $env:RUNNER_TEMP 'templates.tpz'
-          Invoke-WebRequest -Uri "https://github.com/godotengine/godot/releases/download/${version}-stable/Godot_v${version}-stable_win64.exe.zip" -OutFile $godotArchive
+          Invoke-WebRequest -Uri "https://github.com/godotengine/godot/releases/download/${version}-stable/Godot_v${version}-stable_win64_console.exe.zip" -OutFile $godotArchive
           Invoke-WebRequest -Uri "https://github.com/godotengine/godot/releases/download/${version}-stable/Godot_v${version}-stable_export_templates.tpz" -OutFile $templatesArchive
           $godotDirectory = Join-Path $env:RUNNER_TEMP 'godot'
           Expand-Archive -Path $godotArchive -DestinationPath $godotDirectory -Force
@@ -39,7 +39,7 @@ jobs:
             Get-ChildItem -Path $templateInstallDirectory -Force | Format-Table Name, Length
             throw "Godot Windows release template was not installed at $releaseTemplate."
           }
-          $godotExecutable = Join-Path $godotDirectory "Godot_v${version}-stable_win64.exe"
+          $godotExecutable = Join-Path $godotDirectory "Godot_v${version}-stable_win64_console.exe"
           "GODOT_BIN=$godotExecutable" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
 
       - name: Import project and export Windows game
