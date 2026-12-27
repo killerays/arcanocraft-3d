@@ -41,12 +41,15 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          "$GODOT_BIN" --headless --path . --editor --import
-          "$GODOT_BIN" --headless --path . --quit-after 3
-          mkdir -p build
-          "$GODOT_BIN" --headless --path . --export-release "iOS" build/Arcanocraft.zip
-          mkdir -p build/exported
-          unzip -q build/Arcanocraft.zip -d build/exported
+          GODOT_PROJECT_DIR="$GITHUB_WORKSPACE/Godot"
+          IOS_EXPORT_PATH="$GODOT_PROJECT_DIR/build/Arcanocraft.zip"
+          "$GODOT_BIN" --headless --path "$GODOT_PROJECT_DIR" --editor --import
+          "$GODOT_BIN" --headless --path "$GODOT_PROJECT_DIR" --quit-after 3
+          mkdir -p "$GODOT_PROJECT_DIR/build"
+          "$GODOT_BIN" --headless --path "$GODOT_PROJECT_DIR" --export-release "iOS" "$IOS_EXPORT_PATH"
+          test -s "$IOS_EXPORT_PATH"
+          mkdir -p "$GODOT_PROJECT_DIR/build/exported"
+          unzip -q "$IOS_EXPORT_PATH" -d "$GODOT_PROJECT_DIR/build/exported"
 
       - name: Build and package an unsigned IPA
         shell: bash

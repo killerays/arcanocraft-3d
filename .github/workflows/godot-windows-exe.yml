@@ -34,24 +34,31 @@ jobs:
           $templateInstallDirectory = Join-Path $env:APPDATA "Godot\export_templates\$version.stable"
           New-Item -ItemType Directory -Path $templateInstallDirectory -Force | Out-Null
           Copy-Item (Join-Path $templatesDirectory 'templates\*') $templateInstallDirectory -Recurse -Force
+          $releaseTemplate = Join-Path $templateInstallDirectory 'windows_release_x86_64.exe'
+          if (-not (Test-Path -LiteralPath $releaseTemplate -PathType Leaf)) {
+            Get-ChildItem -Path $templateInstallDirectory -Force | Format-Table Name, Length
+            throw "Godot Windows release template was not installed at $releaseTemplate."
+          }
           $godotExecutable = Join-Path $godotDirectory "Godot_v${version}-stable_win64.exe"
           "GODOT_BIN=$godotExecutable" | Out-File -FilePath $env:GITHUB_ENV -Encoding utf8 -Append
 
       - name: Import project and export Windows game
-        working-directory: Godot
         shell: pwsh
         run: |
-          & $env:GODOT_BIN --headless --path . --editor --import
-          if (($LASTEXITCODE -is [int]) -and ($LASTEXITCODE -ne 0)) { throw "Godot command failed with exit code $LASTEXITCODE." }
-          & $env:GODOT_BIN --headless --path . --quit-after 3
-          if (($LASTEXITCODE -is [int]) -and ($LASTEXITCODE -ne 0)) { throw "Godot command failed with exit code $LASTEXITCODE." }
-          New-Item -ItemType Directory -Path build -Force | Out-Null
-          & $env:GODOT_BIN --headless --path . --export-release 'Windows Desktop' 'build/Arcanocraft-Survival.exe'
-          if (($LASTEXITCODE -is [int]) -and ($LASTEXITCODE -ne 0)) { throw "Godot command failed with exit code $LASTEXITCODE." }
-          $buildDirectory = Join-Path $env:GITHUB_WORKSPACE 'Godot\build'
+          $projectDirectory = Join-Path $env:GITHUB_WORKSPACE 'Godot'
+          & $env:GODOT_BIN --headless --path $projectDirectory --editor --import
+          if ($LASTEXITCODE -ne 0) { throw "Godot import failed with exit code $LASTEXITCODE." }
+          & $env:GODOT_BIN --headless --path $projectDirectory --quit-after 3
+          if ($LASTEXITCODE -ne 0) { throw "Godot project check failed with exit code $LASTEXITCODE." }
+          $buildDirectory = Join-Path $projectDirectory 'build'
+          New-Item -ItemType Directory -Path $buildDirectory -Force | Out-Null
+          $executablePath = Join-Path $buildDirectory 'Arcanocraft-Survival.exe'
+          Write-Host "Export preset: Windows Desktop; project: $projectDirectory; output: $executablePath"
+          & $env:GODOT_BIN --headless --verbose --path $projectDirectory --export-release 'Windows Desktop' "$executablePath"
+          $exportExitCode = $LASTEXITCODE
+          if ($exportExitCode -ne 0) { throw "Godot Windows export failed with exit code $exportExitCode." }
           Write-Host 'Windows export output:'
           Get-ChildItem -Path $buildDirectory -Force | Format-Table Name, Length
-          $executablePath = Join-Path $buildDirectory 'Arcanocraft-Survival.exe'
           if (-not (Test-Path -LiteralPath $executablePath -PathType Leaf)) {
             Write-Host 'Matching files found under the workspace:'
             Get-ChildItem -Path $env:GITHUB_WORKSPACE -Filter 'Arcanocraft-Survival*' -File -Recurse | Format-Table FullName, Length
